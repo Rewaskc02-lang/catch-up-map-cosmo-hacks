@@ -69,3 +69,13 @@ test('calendar day increments cross year boundaries without UTC conversion', () 
   const newYearsEve = new Date(2026, 11, 31, 23, 30);
   assert.equal(localDateAfter(1, newYearsEve), '2027-01-01');
 });
+
+test('a day-specific override can reserve a day off without changing the default', () => {
+  const forecast = forecastWeek([notes, lab], 20, 45, new Date(2026, 11, 20, 12), {
+    '2026-12-20': 600,
+    '2026-12-21': 0,
+  });
+  assert.deepEqual(forecast.sessions.slice(0, 3).map(({ budget, scheduled }) =>
+    [budget, scheduled.map(task => task.id)]), [[20, ['notes']], [0, []], [45, ['lab']]]);
+  assert.equal(forecast.risks[0].status, 'late');
+});

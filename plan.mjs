@@ -59,14 +59,14 @@ export function localDateAfter(days = 0, from = new Date()) {
     .map(value => String(value).padStart(2, '0')).join('-');
 }
 
-export function forecastWeek(tasks, todayMinutes, dailyMinutes, from = new Date()) {
+export function forecastWeek(tasks, todayMinutes, dailyMinutes, from = new Date(), overrides = {}) {
   const sessions = [];
   const scheduledDates = new Map();
   let pending = tasks;
 
   for (let day = 0; day < 7; day++) {
     const date = localDateAfter(day, from);
-    const budget = day === 0 ? todayMinutes : dailyMinutes;
+    const budget = day === 0 ? todayMinutes : (overrides[date] ?? dailyMinutes);
     const session = planSession(pending, budget);
     sessions.push({ date, budget, ...session });
     const toComplete = new Set(session.scheduled.map(task => task.id));

@@ -1,69 +1,110 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Catch-Up Map — A study plan for missed classes</title>
-<link rel="stylesheet" href="./style.css">
-<script type="module" src="./app.mjs"></script>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6fa">
+  <title>Catch-Up Map — Study planner</title>
+  <link rel="stylesheet" href="./style.css?v=3">
+  <script type="module" src="./app.mjs?v=3"></script>
+</head>
 <body>
-<header class="site-header">
-  <div class="shell brand"><span class="mark" aria-hidden="true">↗</span> Catch-Up Map</div>
-</header>
-<main class="shell">
-  <section class="intro" aria-labelledby="page-title">
-    <h1 id="page-title">Missed class?<br>Find your <em>next step.</em></h1>
-    <p>Put missed assignments in order. See what fits today and which deadlines need more time.</p>
-  </section>
-  <div class="workspace">
-    <section class="backlog" aria-labelledby="task-title">
-      <header class="pane-head"><h2 id="task-title">Missed work</h2><span id="task-count"></span></header>
-      <form id="task-form">
-        <label for="task-name">Task</label>
-        <input id="task-name" name="title" required maxlength="100" placeholder="e.g. Watch the database lecture">
-        <div class="row">
-          <div><label for="task-minutes">Minutes</label><input id="task-minutes" name="minutes" type="number" min="1" max="600" value="25" required></div>
-          <div><label for="task-due">Due date <small>optional</small></label><input id="task-due" name="due" type="date"></div>
+  <header class="topbar">
+    <div class="shell brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Catch-Up Map</div>
+  </header>
+  <main class="shell">
+    <div class="page-head">
+      <div>
+        <h1>Study planner</h1>
+        <p id="week-range"></p>
+      </div>
+      <button id="add-task" class="primary" type="button"><span aria-hidden="true">+</span> Add task</button>
+    </div>
+
+    <nav id="days" class="day-strip" aria-label="Plan days"></nav>
+
+    <div class="workspace">
+      <section class="pane agenda" aria-labelledby="agenda-title">
+        <header class="pane-head">
+          <div><h2 id="agenda-title">Today</h2><p id="session-date" class="meta"></p></div>
+          <label class="time-field" for="session-budget">
+            <span>Time available</span>
+            <span><input id="session-budget" type="number" min="0" max="600" value="60" required aria-describedby="session-error"> min</span>
+          </label>
+        </header>
+        <p id="session-error" class="error" role="alert" hidden>Enter a whole number from 0 to 600 minutes.</p>
+        <div class="availability">
+          <div class="availability-line"><p id="summary" role="status"></p><button id="reset-day" class="text-button" type="button" hidden>Use default</button></div>
+          <progress id="meter" aria-label="Minutes planned" value="0" max="60"></progress>
         </div>
-        <label for="task-prerequisite">Do this after <small>optional</small></label>
-        <select id="task-prerequisite" name="after"><option value="">No prerequisite</option></select>
-        <p id="task-error" role="alert" hidden></p>
-        <div class="actions">
-          <button type="submit" id="save-task" class="primary">Add task</button>
-          <button type="button" id="cancel-edit" class="quiet" hidden>Cancel edit</button>
-          <button type="button" id="sample" class="quiet">Load example</button>
+        <ol id="scheduled" class="agenda-list" aria-label="Planned tasks"></ol>
+        <div id="agenda-empty" class="empty">
+          <h3 id="empty-title">Your plan starts here</h3>
+          <p id="empty-copy">Add a task with a time estimate. Catch-Up Map will find time for it in the week.</p>
+          <button type="button" id="sample" class="secondary">Load an example</button>
         </div>
-      </form>
-      <ul id="tasks" class="line-list" aria-label="Your catch-up tasks"></ul>
-    </section>
-    <section class="plan" aria-labelledby="plan-title">
-      <header class="pane-head">
-        <h2 id="plan-title">Today’s plan</h2>
-        <div class="budget"><label for="budget">Time left today</label><div><input id="budget" type="number" min="0" max="600" value="60" required aria-describedby="budget-error"><span>min</span></div></div>
-      </header>
-      <p id="budget-error" role="alert" hidden>Enter a whole number from 0 to 600.</p>
-      <p id="summary" role="status"></p>
-      <progress id="meter" value="0" max="60" aria-label="Minutes planned"></progress>
-      <aside id="risk-panel" class="risk-panel" hidden aria-labelledby="risk-title">
-        <h3 id="risk-title">Deadlines at risk</h3>
-        <ul id="risks"></ul>
-      </aside>
-      <h3 class="section-title">In order</h3>
-      <ol id="scheduled" class="line-list"></ol>
-      <h3 class="section-title">Deferred today</h3>
-      <ul id="later" class="line-list"></ul>
-      <details class="forecast" open>
-        <summary>Next six days</summary>
-        <div class="budget forecast-budget">
-          <label for="daily-budget">Time per day after today</label>
-          <div><input id="daily-budget" type="number" min="0" max="600" value="45" required aria-describedby="budget-error"><span>min</span></div>
+        <details id="deferred" class="fold" hidden>
+          <summary id="deferred-label">Deferred today</summary>
+          <ul id="later" class="line-list"></ul>
+        </details>
+        <div class="export-row">
+          <button type="button" id="copy" class="text-button" disabled>Copy week</button>
+          <button type="button" id="calendar" class="text-button" disabled>Download calendar</button>
+          <span id="export-status" class="meta" role="status"></span>
         </div>
-        <ol id="forecast-days" class="line-list"></ol>
-        <p id="forecast-remaining" class="meta"></p>
-      </details>
-      <div class="actions"><button type="button" id="copy" class="outline" disabled>Copy plan</button><span id="copy-status" role="status"></span></div>
-    </section>
-  </div>
-  <footer>Saved in this browser. No account needed.</footer>
-</main>
+      </section>
+
+      <div class="planning-side">
+        <section id="risk-panel" class="risk-panel" hidden aria-labelledby="risk-title">
+          <h2 id="risk-title">Deadlines at risk <span id="risk-count"></span></h2>
+          <ul id="risks" class="line-list"></ul>
+        </section>
+        <section class="pane task-pane" aria-labelledby="task-title">
+          <header class="pane-head"><h2 id="task-title">Tasks</h2><span id="task-count" class="meta"></span></header>
+          <ul id="tasks" class="line-list task-list" aria-label="Open tasks"></ul>
+          <details id="completed" class="fold" hidden>
+            <summary id="completed-label">Completed</summary>
+            <ul id="done-tasks" class="line-list task-list"></ul>
+          </details>
+        </section>
+        <section class="pane defaults" aria-label="Default availability">
+          <label class="time-field" for="daily-budget">
+            <span>Default for future days</span>
+            <span><input id="daily-budget" type="number" min="0" max="600" value="45" required aria-describedby="daily-error"> min</span>
+          </label>
+          <p id="daily-error" class="error" role="alert" hidden>Enter a whole number from 0 to 600 minutes.</p>
+        </section>
+      </div>
+    </div>
+    <footer id="storage-status">Tasks are saved in this browser.</footer>
+  </main>
+
+  <dialog id="task-dialog" aria-labelledby="editor-title">
+    <form id="task-form">
+      <div class="dialog-head">
+        <h2 id="editor-title">Add task</h2>
+        <button type="button" id="close-editor" class="text-button" aria-label="Close editor">×</button>
+      </div>
+      <label class="editor-field" for="task-name">Task name</label>
+      <input id="task-name" name="title" required maxlength="100" placeholder="e.g. Finish the database lab" autofocus>
+      <div class="form-row">
+        <div>
+          <label class="editor-field" for="task-minutes">Minutes</label>
+          <input id="task-minutes" name="minutes" type="number" min="1" max="600" value="25" required>
+        </div>
+        <div>
+          <label class="editor-field" for="task-due">Due date <small>optional</small></label>
+          <input id="task-due" name="due" type="date">
+        </div>
+      </div>
+      <label class="editor-field" for="task-prerequisite">Do this after <small>optional</small></label>
+      <select id="task-prerequisite" name="after"><option value="">No prerequisite</option></select>
+      <p id="task-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="remove-task" class="text-button danger" hidden>Delete task</button>
+        <button type="submit" id="save-task" class="primary">Add task</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

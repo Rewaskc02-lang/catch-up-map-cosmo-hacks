@@ -1,3 +1,5 @@
+export const el = id => document.getElementById(id);
+
 export function create(tag, text, className) {
   const element = document.createElement(tag);
   if (text !== undefined) element.textContent = text;
@@ -5,46 +7,48 @@ export function create(tag, text, className) {
   return element;
 }
 
-export function readDate(value, weekday = false) {
-  const options = { day: 'numeric', month: 'short' };
-  if (weekday) options.weekday = 'short';
+export function formatDate(value, options = { day: 'numeric', month: 'short' }) {
   return new Intl.DateTimeFormat(undefined, options).format(new Date(`${value}T12:00:00`));
 }
 
 export function describeRisk({ task, status, scheduledDate }) {
-  const due = readDate(task.due);
-  const projected = scheduledDate ? ` · Planned ${readDate(scheduledDate)}` : '';
+  const due = formatDate(task.due);
+  const projected = scheduledDate ? ` · Planned ${formatDate(scheduledDate)}` : '';
   if (status === 'overdue') return `Overdue since ${due}${projected}`;
   if (status === 'late') return `Due ${due}${projected}`;
-  return `Due ${due} · No time found this week`;
+  return `Due ${due} · Outside this week’s plan`;
 }
 
-export function renderForecast(forecast) {
-  const riskPanel = document.getElementById('risk-panel');
-  const riskList = document.getElementById('risks');
-  const days = document.getElementById('forecast-days');
-  const remaining = document.getElementById('forecast-remaining');
-  riskList.replaceChildren();
-  days.replaceChildren();
-  remaining.textContent = '';
-  riskPanel.hidden = !forecast?.risks.length;
-  if (!forecast) return;
+export function renderDays(sessions, selectedIndex, onSelect) {
+  const navigation = el('days');
+  const focusedDate = navigation.contains(document.activeElement) ? document.activeElement.dataset.date : '';
+  navigation.replaceChildren();
+  for (const [index, session] of sessions.entries()) {
+    const planned = session.budget - session.remaining;
+    const button = create('button');
+    button.type = 'button';
+    button.dataset.date = session.date;
+    button.setAttribute('aria-pressed', String(index === selectedIndex));
+    const dateLabel = formatDate(session.date, { weekday: 'long', day: 'numeric', month: 'long' });
+    button.setAttribute('aria-label', `${index === 0 ? 'Today, ' : ''}${dateLabel}, ${planned} of ${session.budget} minutes planned`);
+    const day = index === 0 ? 'Today' : formatDate(session.date, { weekday: 'short' });
+    button.append(
+      create('span', day, 'day-label'),
+      create('strong', String(Number(session.date.slice(-2))), 'day-number'),
+      create('span', `${planned} min`, 'day-meta'),
+    );
+    button.addEventListener('click', () => onSelect(index));
+    navigation.append(button);
+    if (focusedDate === session.date) button.focus({ preventScroll: true });
+  }
+}
 
-  for (const risk of forecast.risks) {
+export function renderRisks(risks) {
+  el('risk-panel').hidden = !risks.length;
+  el('risk-count').textContent = String(risks.length);
+  el('risks').replaceChildren(...risks.map(risk => {
     const item = create('li');
     item.append(create('strong', risk.task.title), create('div', describeRisk(risk), 'meta'));
-    riskList.append(item);
-  }
-
-  for (const session of forecast.sessions.slice(1)) {
-    if (!session.scheduled.length) continue;
-    const item = create('li', undefined, 'forecast-day');
-    const order = create('ol');
-    for (const task of session.scheduled) order.append(create('li', `${task.title} · ${task.minutes} min`));
-    item.append(create('strong', readDate(session.date, true)), order);
-    days.append(item);
-  }
-  if (!days.children.length) days.append(create('li', 'No work scheduled after today.', 'meta'));
-  const unscheduled = forecast.outsideForecast.length;
-  if (unscheduled) remaining.textContent = `${unscheduled} ${unscheduled === 1 ? 'task remains' : 'tasks remain'} outside the seven-day plan.`;
+    return item;
+  }));
 }
