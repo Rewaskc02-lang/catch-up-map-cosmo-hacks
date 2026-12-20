@@ -7,6 +7,8 @@
   --line: #bac1a8;
   --green: #253d28;
   --lime: #dae894;
+  --warning-ink: #642d1b;
+  --warning-paper: #fbede0;
   font: 16px/1.5 system-ui, sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -62,6 +64,23 @@ button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px currentColor; }
 .task-item .done { color: var(--muted); text-decoration: line-through; }
 .plan .section-title { margin: 0; font-size: .85rem; padding-bottom: .2rem; }
 .step { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: .45rem; }
+.plan .risk-panel {
+  padding: .65rem .85rem;
+  margin: .85rem 1.1rem 0;
+  border-inline-start: 3px solid var(--warning-ink);
+  background: var(--warning-paper);
+  color: var(--warning-ink);
+}
+.risk-panel h3 { margin: 0 0 .3rem; font-size: .92rem; }
+.risk-panel ul { margin: 0; padding-left: 1rem; overflow-wrap: anywhere; }
+.risk-panel li + li { margin-top: .35rem; }
+.risk-panel .meta { color: var(--warning-ink); }
+.plan .forecast { border-top: 1px solid var(--line); padding-bottom: .2rem; }
+.forecast summary { cursor: pointer; padding: .4rem 0; font-weight: 700; }
+.forecast-budget { margin: .2rem 0 .35rem; justify-content: space-between; }
+.forecast .line-list { padding-inline: 0; margin-bottom: .25rem; }
+.forecast-day ol { padding-left: 1.55rem; }
+.forecast-day ol li { padding: .15rem 0; border: 0; font-size: .9rem; }
 footer { color: var(--muted); padding-block: 1.25rem; font-size: .82rem; }
 @media (min-width: 48rem) {
   .intro { grid-template-columns: 1.3fr 1fr; }

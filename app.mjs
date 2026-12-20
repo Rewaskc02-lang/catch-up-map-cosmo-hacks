@@ -1,9 +1,11 @@
-import { planSession, validPrerequisite } from './plan.mjs';
+import { forecastWeek, localDateAfter, validPrerequisite } from './plan.mjs';
+import { create, readDate, describeRisk, renderForecast } from './week-view.mjs';
 
 const el = id => document.getElementById(id);
 const stateKey = 'catch-up-map-v1';
 const form = el('task-form');
 const budget = el('budget');
+const dailyBudget = el('daily-budget');
 const title = el('task-name');
 const error = el('task-error');
 const prerequisite = el('task-prerequisite');
@@ -11,29 +13,21 @@ let editing = null;
 let currentPlan;
 
 function restore() {
+  const defaults = { tasks: [], budget: 60, dailyBudget: 45 };
   try {
     const saved = JSON.parse(localStorage.getItem(stateKey));
-    if (saved && Array.isArray(saved.tasks) && Number.isInteger(saved.budget)) return saved;
+    if (saved && Array.isArray(saved.tasks) && Number.isInteger(saved.budget)) {
+      return { ...defaults, ...saved };
+    }
   } catch {
     // A blocked or damaged store can still use the planner in memory.
   }
-  return { tasks: [], budget: 60 };
+  return defaults;
 }
 
 const state = restore();
 budget.value = state.budget;
-
-function create(tag, text, className) {
-  const element = document.createElement(tag);
-  if (text !== undefined) element.textContent = text;
-  if (className) element.className = className;
-  return element;
-}
-
-function readDate(value) {
-  return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' })
-    .format(new Date(`${value}T12:00:00`));
-}
+dailyBudget.value = state.dailyBudget;
 
 function renderTasks() {
   const byId = new Map(state.tasks.map(task => [task.id, task]));
@@ -84,16 +78,17 @@ function renderTasks() {
 }
 
 function renderPlan() {
-  const valid = budget.checkValidity() && budget.valueAsNumber >= 1;
+  const valid = budget.validity.valid && dailyBudget.validity.valid;
   el('budget-error').hidden = valid;
-  budget.setAttribute('aria-invalid', String(!valid));
-  currentPlan = planSession(state.tasks, valid ? state.budget : 0);
-  const { scheduled, later, remaining } = currentPlan;
+  budget.setAttribute('aria-invalid', String(!budget.validity.valid));
+  dailyBudget.setAttribute('aria-invalid', String(!dailyBudget.validity.valid));
+  currentPlan = valid ? forecastWeek(state.tasks, state.budget, state.dailyBudget) : null;
+  const { scheduled, later, remaining } = currentPlan?.sessions[0] ?? { scheduled: [], later: [], remaining: 0 };
   const used = valid ? state.budget - remaining : 0;
   el('summary').textContent = valid
     ? `${used} of ${state.budget} min planned · ${remaining} min free`
     : 'Set your available time to see a plan.';
-  el('meter').max = state.budget;
+  el('meter').max = Math.max(1, state.budget);
   el('meter').value = used;
   const today = el('scheduled');
   const backlog = el('later');
@@ -114,7 +109,8 @@ function renderPlan() {
     }
   }
   if (!later.length || !valid) backlog.append(create('li', 'Nothing to show.', 'meta'));
-  el('copy').disabled = !valid || scheduled.length === 0;
+  renderForecast(currentPlan);
+  el('copy').disabled = !currentPlan || !currentPlan.sessions.some(session => session.scheduled.length);
   el('copy-status').textContent = '';
 }
 
@@ -199,39 +195,38 @@ el('cancel-edit').addEventListener('click', () => {
   title.focus();
 });
 
-budget.addEventListener('input', () => {
-  if (budget.checkValidity()) {
-    state.budget = budget.valueAsNumber;
-    saveAndRender();
-  } else {
-    renderPlan();
-  }
-});
-
-function dateAfter(days) {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-    .map(value => String(value).padStart(2, '0')).join('-');
+for (const [input, key] of [[budget, 'budget'], [dailyBudget, 'dailyBudget']]) {
+  input.addEventListener('input', () => {
+    if (input.validity.valid) {
+      state[key] = input.valueAsNumber;
+      saveAndRender();
+    } else {
+      renderPlan();
+    }
+  });
 }
 
 el('sample').addEventListener('click', () => {
   state.tasks = [
-    { id: 'notes', title: 'Read database lecture notes', minutes: 20, due: dateAfter(3), after: '', done: false },
-    { id: 'lab', title: 'Submit database lab', minutes: 30, due: dateAfter(1), after: 'notes', done: false },
-    { id: 'quiz', title: 'Work through networking quiz', minutes: 25, due: dateAfter(2), after: '', done: false },
-    { id: 'group', title: 'Message my lab partner', minutes: 10, due: dateAfter(2), after: '', done: false },
+    { id: 'notes', title: 'Read database lecture notes', minutes: 20, due: localDateAfter(3), after: '', done: false },
+    { id: 'lab', title: 'Submit database lab', minutes: 30, due: localDateAfter(1), after: 'notes', done: false },
+    { id: 'quiz', title: 'Work through networking quiz', minutes: 25, due: localDateAfter(2), after: '', done: false },
+    { id: 'group', title: 'Message my lab partner', minutes: 10, due: localDateAfter(2), after: '', done: false },
   ];
   saveAndRender();
   title.focus();
 });
 
 el('copy').addEventListener('click', async () => {
-  const { scheduled, later, remaining } = currentPlan;
+  const { sessions, risks, outsideForecast } = currentPlan;
   const text = [
-    `Catch-Up Map · ${state.budget - remaining}/${state.budget} min planned`,
-    ...scheduled.map((task, index) => `${index + 1}. ${task.title} (${task.minutes} min)`),
-    ...(later.length ? ['Later', ...later.map(({ task, reason }) => `- ${task.title} · ${reason}`)] : []),
+    'Catch-Up Map',
+    ...sessions.flatMap((session, index) => session.scheduled.length ? [
+      index === 0 ? 'Today' : readDate(session.date),
+      ...session.scheduled.map(task => `- ${task.title} (${task.minutes} min)`),
+    ] : []),
+    ...(risks.length ? ['Deadlines at risk', ...risks.map(risk => `- ${risk.task.title} · ${describeRisk(risk)}`)] : []),
+    ...(outsideForecast.length ? ['Unscheduled', ...outsideForecast.map(task => `- ${task.title} (${task.minutes} min)`)] : []),
   ].join('\n');
   try {
     await navigator.clipboard.writeText(text);

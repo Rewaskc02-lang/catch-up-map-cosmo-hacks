@@ -12,7 +12,7 @@
 <main class="shell">
   <section class="intro" aria-labelledby="page-title">
     <h1 id="page-title">Missed class?<br>Find your <em>next step.</em></h1>
-    <p>List the work you missed, including what needs to happen first. Get an ordered plan that fits the time you have today.</p>
+    <p>Put missed assignments in order. See what fits today and which deadlines need more time.</p>
   </section>
   <div class="workspace">
     <section class="backlog" aria-labelledby="task-title">
@@ -38,15 +38,28 @@
     <section class="plan" aria-labelledby="plan-title">
       <header class="pane-head">
         <h2 id="plan-title">Today’s plan</h2>
-        <div class="budget"><label for="budget">Time today</label><div><input id="budget" type="number" min="1" max="600" value="60" required aria-describedby="budget-error"><span>min</span></div></div>
+        <div class="budget"><label for="budget">Time left today</label><div><input id="budget" type="number" min="0" max="600" value="60" required aria-describedby="budget-error"><span>min</span></div></div>
       </header>
-      <p id="budget-error" role="alert" hidden>Enter a whole number from 1 to 600.</p>
+      <p id="budget-error" role="alert" hidden>Enter a whole number from 0 to 600.</p>
       <p id="summary" role="status"></p>
       <progress id="meter" value="0" max="60" aria-label="Minutes planned"></progress>
+      <aside id="risk-panel" class="risk-panel" hidden aria-labelledby="risk-title">
+        <h3 id="risk-title">Deadlines at risk</h3>
+        <ul id="risks"></ul>
+      </aside>
       <h3 class="section-title">In order</h3>
       <ol id="scheduled" class="line-list"></ol>
-      <h3 class="section-title">Still on your list</h3>
+      <h3 class="section-title">Deferred today</h3>
       <ul id="later" class="line-list"></ul>
+      <details class="forecast" open>
+        <summary>Next six days</summary>
+        <div class="budget forecast-budget">
+          <label for="daily-budget">Time per day after today</label>
+          <div><input id="daily-budget" type="number" min="0" max="600" value="45" required aria-describedby="budget-error"><span>min</span></div>
+        </div>
+        <ol id="forecast-days" class="line-list"></ol>
+        <p id="forecast-remaining" class="meta"></p>
+      </details>
       <div class="actions"><button type="button" id="copy" class="outline" disabled>Copy plan</button><span id="copy-status" role="status"></span></div>
     </section>
   </div>

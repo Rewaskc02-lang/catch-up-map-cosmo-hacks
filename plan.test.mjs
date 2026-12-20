@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { planSession, validPrerequisite } from './plan.mjs';
+import { forecastWeek, localDateAfter, planSession, validPrerequisite } from './plan.mjs';
 
 const notes = { id: 'notes', title: 'Read lecture notes', minutes: 20, due: '2026-12-23', after: '', done: false };
 const lab = { id: 'lab', title: 'Submit database lab', minutes: 30, due: '2026-12-21', after: 'notes', done: false };
@@ -35,4 +35,37 @@ test('prerequisite selection rejects self-reference, cycles and missing tasks', 
 
 test('empty tasks leave the whole session available', () => {
   assert.deepEqual(planSession([], 45), { scheduled: [], later: [], remaining: 45 });
+});
+
+test('the forecast carries prerequisites across days and flags the delayed assignment', () => {
+  const sunday = new Date(2026, 11, 20, 12);
+  const forecast = forecastWeek([notes, lab, quiz, message], 15, 35, sunday);
+  assert.deepEqual(forecast.sessions.slice(0, 4).map(session => session.scheduled.map(task => task.id)),
+    [['message'], ['notes'], ['lab'], ['quiz']]);
+  assert.deepEqual(forecast.risks.map(({ task, status, scheduledDate }) => [task.id, status, scheduledDate]),
+    [['lab', 'late', '2026-12-22'], ['quiz', 'late', '2026-12-23']]);
+  assert.equal(notes.done, false);
+  assert.deepEqual(forecast.outsideForecast, []);
+});
+
+test('a zero-minute budget accepts a day off and distinguishes overdue and unscheduled work', () => {
+  const forecast = forecastWeek(
+    [notes, lab, { ...quiz, due: '2026-12-19' }, { ...message, due: '2027-01-05' }],
+    0, 0, new Date(2026, 11, 20, 12),
+  );
+  assert.equal(forecast.sessions[0].budget, 0);
+  assert.equal(forecast.outsideForecast.length, 4);
+  assert.deepEqual(forecast.risks.map(({ task, status }) => [task.id, status]),
+    [['quiz', 'overdue'], ['lab', 'unscheduled'], ['notes', 'unscheduled']]);
+});
+
+test('a task scheduled on its due date is on time', () => {
+  const forecast = forecastWeek([notes, lab], 20, 30, new Date(2026, 11, 20, 12));
+  assert.equal(forecast.sessions[1].date, lab.due);
+  assert.deepEqual(forecast.risks, []);
+});
+
+test('calendar day increments cross year boundaries without UTC conversion', () => {
+  const newYearsEve = new Date(2026, 11, 31, 23, 30);
+  assert.equal(localDateAfter(1, newYearsEve), '2027-01-01');
 });
