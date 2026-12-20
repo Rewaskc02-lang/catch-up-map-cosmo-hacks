@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catch-Up Map — A study plan for missed classes</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+<body>
+<header class="site-header">
+  <div class="shell brand"><span class="mark" aria-hidden="true">↗</span> Catch-Up Map</div>
+</header>
+<main class="shell">
+  <section class="intro" aria-labelledby="page-title">
+    <h1 id="page-title">Missed class?<br>Find your <em>next step.</em></h1>
+    <p>List the work you missed, including what needs to happen first. Get an ordered plan that fits the time you have today.</p>
+  </section>
+  <div class="workspace">
+    <section class="backlog" aria-labelledby="task-title">
+      <header class="pane-head"><h2 id="task-title">Missed work</h2><span id="task-count"></span></header>
+      <form id="task-form">
+        <label for="task-name">Task</label>
+        <input id="task-name" name="title" required maxlength="100" placeholder="e.g. Watch the database lecture">
+        <div class="row">
+          <div><label for="task-minutes">Minutes</label><input id="task-minutes" name="minutes" type="number" min="1" max="600" value="25" required></div>
+          <div><label for="task-due">Due date <small>optional</small></label><input id="task-due" name="due" type="date"></div>
+        </div>
+        <label for="task-prerequisite">Do this after <small>optional</small></label>
+        <select id="task-prerequisite" name="after"><option value="">No prerequisite</option></select>
+        <p id="task-error" role="alert" hidden></p>
+        <div class="actions">
+          <button type="submit" id="save-task" class="primary">Add task</button>
+          <button type="button" id="cancel-edit" class="quiet" hidden>Cancel edit</button>
+          <button type="button" id="sample" class="quiet">Load example</button>
+        </div>
+      </form>
+      <ul id="tasks" class="line-list" aria-label="Your catch-up tasks"></ul>
+    </section>
+    <section class="plan" aria-labelledby="plan-title">
+      <header class="pane-head">
+        <h2 id="plan-title">Today’s plan</h2>
+        <div class="budget"><label for="budget">Time today</label><div><input id="budget" type="number" min="1" max="600" value="60" required aria-describedby="budget-error"><span>min</span></div></div>
+      </header>
+      <p id="budget-error" role="alert" hidden>Enter a whole number from 1 to 600.</p>
+      <p id="summary" role="status"></p>
+      <progress id="meter" value="0" max="60" aria-label="Minutes planned"></progress>
+      <h3 class="section-title">In order</h3>
+      <ol id="scheduled" class="line-list"></ol>
+      <h3 class="section-title">Still on your list</h3>
+      <ul id="later" class="line-list"></ul>
+      <div class="actions"><button type="button" id="copy" class="outline" disabled>Copy plan</button><span id="copy-status" role="status"></span></div>
+    </section>
+  </div>
+  <footer>Saved in this browser. No account needed.</footer>
+</main>
+</body>
+</html>

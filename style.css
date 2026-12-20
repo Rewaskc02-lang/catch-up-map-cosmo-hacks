@@ -1,0 +1,69 @@
+:root {
+  color-scheme: light;
+  --paper: #f7f5eb;
+  --white: #fffef7;
+  --ink: #222a1b;
+  --muted: #525c47;
+  --line: #bac1a8;
+  --green: #253d28;
+  --lime: #dae894;
+  font: 16px/1.5 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+.shell { width: min(100% - 2rem, 68rem); margin-inline: auto; }
+.site-header { border-bottom: 1px solid var(--line); }
+.brand { display: flex; gap: .75rem; align-items: center; padding-block: .9rem; font-weight: 750; }
+.mark { background: var(--green); color: var(--lime); width: 2rem; text-align: center; font-size: 1.3rem; border-radius: 50%; }
+.intro { display: grid; gap: 1rem; padding-block: clamp(1.5rem, 5vw, 3.5rem); }
+h1, h2, p { margin: 0; }
+h1, h2 { font-family: Georgia, serif; font-weight: 500; }
+h1 { font-size: clamp(2.5rem, 7vw, 5.1rem); line-height: .97; letter-spacing: -.05em; }
+h1 em { color: var(--green); }
+.intro p { max-width: 31ch; color: var(--muted); align-self: end; }
+.workspace { display: grid; gap: .875rem; align-items: start; }
+.backlog, .plan { border: 1px solid var(--line); background: var(--white); min-width: 0; }
+.plan { background: #e9eddb; }
+.pane-head { border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.pane-head, form, .plan > :not(.pane-head) { padding: .9rem 1.1rem; }
+h2 { font-size: 1.65rem; line-height: 1.12; }
+label { display: block; font-weight: 650; font-size: .86rem; margin: 0 0 .28rem; }
+small { color: var(--muted); font-size: .7rem; font-weight: 500; margin-left: .25rem; }
+input, select, button { font: inherit; }
+input, select { min-width: 0; width: 100%; border: 1px solid #8d977d; background: var(--white); color: var(--ink); min-height: 2.75rem; padding: .45rem .6rem; border-radius: 3px; }
+.row { display: grid; grid-template-columns: minmax(4.6rem, .55fr) minmax(0, 1fr); gap: .7rem; margin-block: .7rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; margin-top: .75rem; }
+button { cursor: pointer; min-height: 2.75rem; border-radius: 3px; padding: .3rem .7rem; color: var(--green); }
+button:disabled { opacity: .65; cursor: default; }
+.primary { border: 1px solid var(--green); color: white; background: var(--green); }
+.outline { border: 1px solid var(--green); background: transparent; }
+.quiet { border: 1px solid transparent; background: transparent; text-decoration: underline; text-underline-offset: .18em; }
+button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px currentColor; }
+:focus-visible { outline: 2px solid #466814; outline-offset: 3px; }
+#task-count, #copy-status, .meta { color: var(--muted); font-size: .82rem; }
+#task-error, #budget-error { color: #8d2c23; font-weight: 650; padding-top: .4rem; }
+.budget { display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; }
+.budget label { margin: 0; }
+.budget div { display: flex; align-items: center; gap: .3rem; }
+.budget input { width: 4.35rem; }
+.plan #summary { padding-bottom: .45rem; font-weight: 650; }
+.plan #meter { display: block; width: calc(100% - 2.2rem); height: .67rem; padding: 0; margin: 0 1.1rem .45rem; accent-color: var(--green); }
+.line-list { list-style: none; padding: 0 1.1rem; margin: 0 0 .75rem; }
+.plan .line-list { padding-top: 0; padding-bottom: 0; }
+.line-list li { border-top: 1px solid var(--line); padding-block: .65rem; overflow-wrap: anywhere; }
+.line-list li:first-child { border-top: 0; }
+.line-list .task-item { display: flex; gap: .45rem; align-items: start; }
+.task-body { flex: 1; min-width: 0; }
+.task-item button { font-size: .8rem; min-width: 2.75rem; padding-inline: .35rem; }
+.task-item input { width: 1.15rem; min-height: 1.15rem; margin: .24rem .35rem 0 0; accent-color: var(--green); }
+.task-item .done { color: var(--muted); text-decoration: line-through; }
+.plan .section-title { margin: 0; font-size: .85rem; padding-bottom: .2rem; }
+.step { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: .45rem; }
+footer { color: var(--muted); padding-block: 1.25rem; font-size: .82rem; }
+@media (min-width: 48rem) {
+  .intro { grid-template-columns: 1.3fr 1fr; }
+  .workspace { grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+}
